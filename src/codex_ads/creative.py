@@ -63,6 +63,8 @@ class _BrandHTMLParser(HTMLParser):
         if tag == "title":
             self._in_title = False
         if tag == self._heading_tag:
+            if not _plain_text(self.headings[-1]):
+                self.headings.pop()
             self._heading_tag = None
 
     def handle_data(self, data: str) -> None:
@@ -95,7 +97,7 @@ def extract_brand_dna(url: str, html_text: str | None = None) -> dict:
         "brand_name": _plain_text(parsed.title or []) or host,
         "description": (parsed.description or "").strip(),
         "color_palette": colors or ["#0b6e4f", "#1f2937", "#f4f6f8"],
-        "headline_themes": [_plain_text(parts) for parts in parsed.headings],
+        "headline_themes": [text for text in map(_plain_text, parsed.headings) if text],
         "tone_keywords": strong_words or ["clear", "credible", "performance"],
         "visual_direction": [
             "use clean hierarchy and proof-first layouts",

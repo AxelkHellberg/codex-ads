@@ -8,7 +8,7 @@ import sys
 
 import pytest
 
-from codex_ads.creative import build_campaign_brief, extract_brand_dna, write_brand_profile, write_campaign_brief
+from codex_ads.creative import build_campaign_brief, extract_brand_dna, generate_asset_prompts, write_brand_profile, write_campaign_brief
 
 
 @pytest.mark.parametrize("meta", [
@@ -129,3 +129,61 @@ def test_inline_tone_text_reaches_the_cli_profile_and_campaign(tmp_path):
     brief = (output / "campaign-brief.md").read_text(encoding="utf-8")
     assert "- Tone: performance, premium, trusted" in brief
     assert "Brand delivers performance, premium, trusted outcomes" in brief
+
+
+@pytest.mark.parametrize("empty_heading", [
+    "<h1></h1>",
+    "<h1> \n\t&nbsp; </h1>",
+    '<h1><img src="logo.svg" alt="Brand logo"></h1>',
+    '<h1><!-- placeholder --><script>smart</script><style>.fast {}</style></h1>',
+])
+def test_empty_headings_do_not_become_campaign_angles(empty_heading):
+    profile = extract_brand_dna(
+        "https://brand.test", "<title>Brand</title>" + empty_heading + "<h2>Trusted service</h2>",
+    )
+    assert profile["headline_themes"] == ["Trusted service"]
+    assert build_campaign_brief(profile)["angles"] == ["Trusted service"]
+
+
+def test_empty_headings_do_not_consume_the_six_heading_limit():
+    html = "<h1> </h1>" * 6
+    html += "".join(f"<h2>Heading {i}</h2>" for i in range(8))
+    profile = extract_brand_dna("https://brand.test", html)
+    assert profile["headline_themes"] == [f"Heading {i}" for i in range(6)]
+
+
+def test_only_empty_headings_keep_default_campaign_angles():
+    profile = extract_brand_dna("https://brand.test", "<h1> </h1><h2><br></h2>")
+    assert profile["headline_themes"] == []
+    assert build_campaign_brief(profile)["angles"] == ["proof", "clarity", "speed"]
+
+
+def test_nonempty_headline_reaches_cli_campaign_and_asset_prompts(tmp_path):
+    root = Path(__file__).resolve().parents[1]
+    html = tmp_path / "brand.html"
+    html.write_text(
+        '<title>Brand</title><h1><img src="logo.svg" alt="Brand"></h1>'
+        '<h2>Trusted <em>service</em></h2>', encoding="utf-8",
+    )
+    output = tmp_path / "output"
+    env = {**os.environ, "PYTHONPATH": str(root / "src")}
+    subprocess.run(
+        [sys.executable, "-m", "codex_ads.cli", "dna", "--url", "https://brand.test",
+         "--html-file", str(html), "--output-dir", str(output)],
+        cwd=root, env=env, check=True, capture_output=True, text=True, timeout=30,
+    )
+    profile_path = output / "brand-profile.json"
+    profile = json.loads(profile_path.read_text(encoding="utf-8"))
+    subprocess.run(
+        [sys.executable, "-m", "codex_ads.cli", "create", "--brand-profile", str(profile_path),
+         "--output-dir", str(output)],
+        cwd=root, env=env, check=True, capture_output=True, text=True, timeout=30,
+    )
+    brief_text = (output / "campaign-brief.md").read_text(encoding="utf-8")
+    angles_text = brief_text.split("## Angles\n", 1)[1].split("## Concepts\n", 1)[0]
+    assert angles_text.strip() == "- Trusted service"
+
+    assets = generate_asset_prompts(output, profile, build_campaign_brief(profile))
+    manifest = json.loads(assets["manifest"].read_text(encoding="utf-8"))
+    assert len(manifest["assets"]) == 4
+    assert all("angle Trusted service." in asset["prompt"] for asset in manifest["assets"])
