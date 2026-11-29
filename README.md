@@ -98,6 +98,11 @@ python3 scripts/sync_upstream.py --verify --commit --push
 
 Generated upstream inventories are written under `sync/generated/`.
 
+`codex-ads sync` can run from the checkout root or any subdirectory. It uses the
+current Git checkout's root for configuration, generated files, verification,
+and optional commits. Run it inside a checkout containing both
+`sync/upstream-map.yaml` and `sync/upstream-state.json`.
+
 ## Verification
 
 ```bash
