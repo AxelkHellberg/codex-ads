@@ -25,7 +25,7 @@ from codex_ads.engine import (
     write_test_plan,
 )
 from codex_ads.reporting import build_pdf_report
-from codex_ads.sync import sync_repo
+from codex_ads.sync import resolve_sync_root, sync_repo
 
 
 def parser() -> argparse.ArgumentParser:
@@ -82,7 +82,8 @@ def _load_brief(path: str) -> dict:
 
 
 def main() -> None:
-    args = parser().parse_args()
+    command_parser = parser()
+    args = command_parser.parse_args()
 
     if args.command == "audit":
         summary = build_portfolio_audit(load_json(args.input_path))
@@ -152,7 +153,11 @@ def main() -> None:
         return
 
     if args.command == "sync":
-        print(json.dumps(sync_repo(Path.cwd(), verify=args.verify, commit=args.commit, push=args.push), indent=2))
+        try:
+            root = resolve_sync_root(Path.cwd())
+        except ValueError as error:
+            command_parser.error(str(error))
+        print(json.dumps(sync_repo(root, verify=args.verify, commit=args.commit, push=args.push), indent=2))
         return
 
 

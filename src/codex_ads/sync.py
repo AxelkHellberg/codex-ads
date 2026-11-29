@@ -25,6 +25,22 @@ def _run(cmd: list[str], cwd: str | Path | None = None, capture: bool = True) ->
     )
 
 
+def resolve_sync_root(start: str | Path) -> Path:
+    """Find the selected Git checkout without searching beyond its boundary."""
+    message = (
+        "sync must run inside a Codex Ads checkout containing "
+        "sync/upstream-map.yaml and sync/upstream-state.json"
+    )
+    try:
+        result = _run(["git", "rev-parse", "--show-toplevel"], cwd=start)
+    except (OSError, subprocess.CalledProcessError) as error:
+        raise ValueError(message) from error
+    root = Path(result.stdout.removesuffix("\n"))
+    if not all((root / "sync" / name).is_file() for name in ("upstream-map.yaml", "upstream-state.json")):
+        raise ValueError(message)
+    return root
+
+
 def load_mapping(path: str | Path) -> dict:
     return json.loads(Path(path).read_text())
 
