@@ -58,6 +58,8 @@ The creative workflow reads local HTML, brand profiles, context JSON, and JSON o
 
 Audit and analysis reports, PPC math output, and experiment plans also use UTF-8. The PDF report command reads summary JSON as UTF-8, including files containing literal accented text.
 
+Upstream sync reads its mapping, state, plugin metadata, README, skill descriptions, and Git text as UTF-8, and writes its generated inventory and report as UTF-8. Accented text is preserved even when the local system uses an ASCII locale.
+
 ## Example inputs
 
 Sample fixtures for tests live in `tests/fixtures/`. The main audit schema is:
