@@ -21,20 +21,21 @@ def _run(cmd: list[str], cwd: str | Path | None = None, capture: bool = True) ->
         cwd=str(cwd) if cwd is not None else None,
         check=True,
         text=True,
+        encoding="utf-8",
         capture_output=capture,
     )
 
 
 def load_mapping(path: str | Path) -> dict:
-    return json.loads(Path(path).read_text())
+    return json.loads(Path(path).read_text(encoding="utf-8"))
 
 
 def load_state(path: str | Path) -> dict:
-    return json.loads(Path(path).read_text())
+    return json.loads(Path(path).read_text(encoding="utf-8"))
 
 
 def save_state(path: str | Path, state: dict) -> None:
-    Path(path).write_text(json.dumps(state, indent=2) + "\n")
+    Path(path).write_text(json.dumps(state, indent=2) + "\n", encoding="utf-8")
 
 
 def upstream_head(repo: str = UPSTREAM_REPO, branch: str = DEFAULT_BRANCH) -> str:
@@ -45,7 +46,7 @@ def upstream_head(repo: str = UPSTREAM_REPO, branch: str = DEFAULT_BRANCH) -> st
 def _skill_inventory(root: Path) -> list[dict]:
     items = []
     for skill in sorted((root / "skills").glob("*/SKILL.md")):
-        text = skill.read_text()
+        text = skill.read_text(encoding="utf-8")
         description_match = re.search(r'description:\s*"?(.*?)"?$', text, re.M)
         items.append(
             {
@@ -57,7 +58,7 @@ def _skill_inventory(root: Path) -> list[dict]:
 
 
 def _readme_commands(root: Path) -> list[str]:
-    readme = (root / "README.md").read_text()
+    readme = (root / "README.md").read_text(encoding="utf-8")
     return sorted(set(re.findall(r"`/ads ([^`]+)`", readme)))
 
 
@@ -70,7 +71,7 @@ def _script_inventory(root: Path) -> list[str]:
 
 
 def collect_upstream_snapshot(root: Path, previous_sha: str | None, current_sha: str) -> dict:
-    plugin_json = json.loads((root / ".claude-plugin" / "plugin.json").read_text())
+    plugin_json = json.loads((root / ".claude-plugin" / "plugin.json").read_text(encoding="utf-8"))
     commits = _run(
         ["git", "log", "--oneline", "--max-count", "12", current_sha if previous_sha is None else f"{previous_sha}..{current_sha}"],
         cwd=root,
@@ -101,8 +102,8 @@ def write_generated(repo_root: Path, snapshot: dict) -> dict[str, Path]:
     report_path = generated / "upstream-sync-report.md"
     commands_path = generated / "upstream-commands.json"
 
-    inventory_path.write_text(json.dumps(snapshot, indent=2) + "\n")
-    commands_path.write_text(json.dumps(snapshot["commands"], indent=2) + "\n")
+    inventory_path.write_text(json.dumps(snapshot, indent=2) + "\n", encoding="utf-8")
+    commands_path.write_text(json.dumps(snapshot["commands"], indent=2) + "\n", encoding="utf-8")
 
     lines = [
         "# Upstream Sync Report",
@@ -122,7 +123,7 @@ def write_generated(repo_root: Path, snapshot: dict) -> dict[str, Path]:
     lines.extend(f"- `{item}`" for item in snapshot["changed_files"][:120])
     lines.extend(["", "## Command inventory", ""])
     lines.extend(f"- `{command}`" for command in snapshot["commands"])
-    report_path.write_text("\n".join(lines).strip() + "\n")
+    report_path.write_text("\n".join(lines).strip() + "\n", encoding="utf-8")
     return {"inventory": inventory_path, "commands": commands_path, "report": report_path}
 
 
