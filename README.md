@@ -98,6 +98,15 @@ python3 scripts/sync_upstream.py --verify --commit --push
 
 Generated upstream inventories are written under `sync/generated/`.
 
+Sync accepts both the legacy plugin at the upstream repository root and the
+relocated `plugins/paid-ads` layout. It prefers the legacy root when both manifests
+exist; malformed metadata is reported rather than hidden by a fallback. The
+inventory records `upstream_plugin_root` (`.` or `plugins/paid-ads`) and reads that
+plugin's metadata, skills, agents, and scripts. Commands still come from the
+repository README, and changed-file paths and commit history remain relative to
+the full repository. Generated mapping sources reflect the selected layout without
+changing the local mapping configuration. Other marketplace plugins are excluded.
+
 ## Verification
 
 ```bash

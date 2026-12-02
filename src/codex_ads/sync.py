@@ -69,8 +69,36 @@ def _script_inventory(root: Path) -> list[str]:
     return sorted(path.name for path in (root / "scripts").glob("*.py"))
 
 
+def _plugin_root(root: Path) -> Path:
+    for candidate in (root, root / "plugins" / "paid-ads"):
+        if (candidate / ".claude-plugin" / "plugin.json").is_file():
+            return candidate
+    raise FileNotFoundError(
+        "Upstream plugin metadata was not found at .claude-plugin/plugin.json "
+        "or plugins/paid-ads/.claude-plugin/plugin.json"
+    )
+
+
+def _resolved_mapping_rules(rules: list[dict], plugin_root: str) -> list[dict]:
+    if plugin_root == ".":
+        return rules
+    plugin_sources = {
+        "ads/SKILL.md": "skills/ads/SKILL.md",
+        "skills/*/SKILL.md": "skills/*/SKILL.md",
+        "agents/*.md": "agents/*.md",
+        "scripts/*.py": "scripts/*.py",
+        ".claude-plugin/plugin.json": ".claude-plugin/plugin.json",
+    }
+    return [
+        {**rule, "source": f"{plugin_root}/{plugin_sources[rule['source']]}"}
+        if rule["source"] in plugin_sources else dict(rule)
+        for rule in rules
+    ]
+
+
 def collect_upstream_snapshot(root: Path, previous_sha: str | None, current_sha: str) -> dict:
-    plugin_json = json.loads((root / ".claude-plugin" / "plugin.json").read_text())
+    plugin_root = _plugin_root(root)
+    plugin_json = json.loads((plugin_root / ".claude-plugin" / "plugin.json").read_text())
     commits = _run(
         ["git", "log", "--oneline", "--max-count", "12", current_sha if previous_sha is None else f"{previous_sha}..{current_sha}"],
         cwd=root,
@@ -84,11 +112,12 @@ def collect_upstream_snapshot(root: Path, previous_sha: str | None, current_sha:
     return {
         "upstream_repo": plugin_json.get("repository", UPSTREAM_REPO.removesuffix(".git")),
         "upstream_version": plugin_json.get("version"),
+        "upstream_plugin_root": plugin_root.relative_to(root).as_posix(),
         "head_sha": current_sha,
         "commands": _readme_commands(root),
-        "skills": _skill_inventory(root),
-        "agents": _agent_inventory(root),
-        "scripts": _script_inventory(root),
+        "skills": _skill_inventory(plugin_root),
+        "agents": _agent_inventory(plugin_root),
+        "scripts": _script_inventory(plugin_root),
         "changed_files": diff,
         "recent_commits": commits,
     }
@@ -165,7 +194,9 @@ def sync_repo(
         _run(["git", "clone", "--depth", "50", source_repo, str(checkout)], capture=False)
         _run(["git", "checkout", head], cwd=checkout)
         snapshot = collect_upstream_snapshot(checkout, state.get("last_synced_sha"), head)
-        snapshot["mapping_rules"] = mapping["rules"]
+        snapshot["mapping_rules"] = _resolved_mapping_rules(
+            mapping["rules"], snapshot["upstream_plugin_root"]
+        )
         write_generated(root, snapshot)
 
     if verify:
