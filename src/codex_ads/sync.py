@@ -21,13 +21,17 @@ GENERATED_FILENAMES = (
 SYNC_PATHS = tuple(f"sync/generated/{name}" for name in GENERATED_FILENAMES) + ("sync/upstream-state.json",)
 
 
-def _run(cmd: list[str], cwd: str | Path | None = None, capture: bool = True) -> subprocess.CompletedProcess:
+def _run(
+    cmd: list[str], cwd: str | Path | None = None, capture: bool = True,
+    *, input_text: str | None = None,
+) -> subprocess.CompletedProcess:
     return subprocess.run(
         cmd,
         cwd=str(cwd) if cwd is not None else None,
         check=True,
         text=True,
         capture_output=capture,
+        input=input_text,
     )
 
 
@@ -161,12 +165,38 @@ def _git_changed(repo_root: Path) -> bool:
     return bool(result.stdout.strip())
 
 
-def _commit_and_push(repo_root: Path, message: str, push: bool) -> None:
-    if not _git_changed(repo_root):
-        return
-    _run(["git", "add", "--", *SYNC_PATHS], cwd=repo_root)
-    # A normal commit would also consume any unrelated work already in the index.
-    _run(["git", "commit", "--only", "-m", message, "--", *SYNC_PATHS], cwd=repo_root)
+def _commit_and_push(
+    repo_root: Path, message: str, push: bool, *, checkpoint_state: dict | None = None,
+) -> None:
+    state_path = repo_root / "sync" / "upstream-state.json"
+    if checkpoint_state is not None:
+        before_head = _run(["git", "rev-parse", "HEAD"], cwd=repo_root).stdout
+        before_state = state_path.read_bytes() if state_path.exists() else None
+        before_index = _run(
+            ["git", "ls-files", "--stage", "-z", "--", "sync/upstream-state.json"],
+            cwd=repo_root,
+        ).stdout
+        save_state(state_path, checkpoint_state)
+    try:
+        if not _git_changed(repo_root):
+            return
+        _run(["git", "add", "--", *SYNC_PATHS], cwd=repo_root)
+        # A normal commit would also consume any unrelated work already in the index.
+        _run(["git", "commit", "--only", "-m", message, "--", *SYNC_PATHS], cwd=repo_root)
+    except subprocess.CalledProcessError:
+        if checkpoint_state is not None and _run(
+            ["git", "rev-parse", "HEAD"], cwd=repo_root,
+        ).stdout == before_head:
+            # Only a confirmed local failure makes the old checkpoint retryable.
+            if before_state is None:
+                state_path.unlink(missing_ok=True)
+            else:
+                state_path.write_bytes(before_state)
+            _run(["git", "update-index", "--force-remove", "--", "sync/upstream-state.json"], cwd=repo_root)
+            if before_index:
+                _run(["git", "update-index", "-z", "--index-info"], cwd=repo_root, input_text=before_index)
+        raise
+    # A push can have an uncertain remote outcome; never roll back its local commit.
     if push:
         _run(["git", "push", "origin", "HEAD:main"], cwd=repo_root, capture=False)
 
@@ -216,10 +246,10 @@ def sync_repo(
             "last_result": "success",
         }
     )
-    save_state(state_path, state)
-
     message = f"sync: port upstream changes from claude-ads {head[:7]}"
     if commit:
-        _commit_and_push(root, message, push)
+        _commit_and_push(root, message, push, checkpoint_state=state)
+    else:
+        save_state(state_path, state)
 
     return {"status": "updated", "head_sha": head, "message": message}

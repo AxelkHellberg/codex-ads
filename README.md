@@ -112,6 +112,14 @@ advances. If verification fails, sync restores the previous generated files and
 removes newly created outputs, leaving the confirmed inventory and checkpoint
 together for the next attempt.
 
+With `--commit`, a failed local staging or commit operation restores the previous
+checkpoint bytes and its original index entry when Git confirms that `HEAD` did
+not change. Generated candidate inventories remain available for inspection;
+after fixing the local failure, rerunning sync rebuilds and commits the update.
+A failed push, changed `HEAD`, or unavailable `HEAD` read-back preserves the
+candidate checkpoint. Inspect local and remote history before recovering those
+outcomes; sync does not automatically retry a failed push.
+
 ## Verification
 
 ```bash
