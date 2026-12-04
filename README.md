@@ -54,6 +54,11 @@ ads photoshoot
 4. Run `codex-ads dna --url https://example.com --html-file sample.html` or let Codex inspect the page directly.
 5. Run `codex-ads create` and `codex-ads generate` to build briefs, asset prompts, and placeholder assets ready for Codex image generation.
 
+Campaign creation requires a nonblank text `brand_name` in the brand profile.
+The optional `description` must be text; omitting it keeps an empty positioning
+line. Valid brand and description text retain their original spacing. Invalid
+metadata is reported before creating or replacing a campaign brief.
+
 `generate` and `photoshoot` require a brand profile object with a nonblank
 `brand_name` and a `tone_keywords` list of nonblank strings. Placeholder generation
 also requires a nonempty `color_palette` list of nonblank strings; one- and

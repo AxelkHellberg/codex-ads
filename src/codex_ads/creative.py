@@ -52,6 +52,10 @@ def write_brand_profile(output_dir: str | Path, profile: dict) -> Path:
 
 
 def build_campaign_brief(profile: dict, context: dict | None = None) -> dict:
+    _validate_brand_name(profile)
+    positioning = profile.get("description", "")
+    if not isinstance(positioning, str):
+        raise BrandProfileError("profile.description must be a string when supplied")
     context = context or {}
     tone_keywords = profile.get("tone_keywords", [])
     _validate_tone_keywords(tone_keywords)
@@ -69,7 +73,7 @@ def build_campaign_brief(profile: dict, context: dict | None = None) -> dict:
         )
     return {
         "brand_name": profile["brand_name"],
-        "positioning": profile.get("description", ""),
+        "positioning": positioning,
         "tone_keywords": tone_keywords,
         "angles": profile.get("headline_themes", [])[:4] or ["proof", "clarity", "speed"],
         "concepts": concepts,
@@ -149,12 +153,16 @@ def _validate_tone_keywords(tone: object) -> None:
         raise BrandProfileError("profile.tone_keywords must be a list of nonempty strings")
 
 
-def _validate_asset_profile(profile: dict, *, require_palette: bool) -> None:
+def _validate_brand_name(profile: dict) -> None:
     if not isinstance(profile, dict):
         raise BrandProfileError("profile must be a JSON object")
     name = profile.get("brand_name")
     if not isinstance(name, str) or not name.strip():
         raise BrandProfileError("profile.brand_name must be a nonempty string")
+
+
+def _validate_asset_profile(profile: dict, *, require_palette: bool) -> None:
+    _validate_brand_name(profile)
     _validate_tone_keywords(profile.get("tone_keywords"))
     if require_palette:
         palette = profile.get("color_palette")
