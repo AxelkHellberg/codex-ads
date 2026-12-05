@@ -33,8 +33,13 @@ class _BrandHTMLParser(HTMLParser):
         self._in_title = False
         self._heading_tag: str | None = None
         self._ignored_tag: str | None = None
+        self._template_depth = 0
 
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        if tag == "template":
+            self._template_depth += 1
+        if self._template_depth:
+            return
         if self._ignored_tag:
             return
         if tag in {"script", "style"}:
@@ -54,6 +59,10 @@ class _BrandHTMLParser(HTMLParser):
                 self.description = attributes.get("content") or ""
 
     def handle_endtag(self, tag: str) -> None:
+        if self._template_depth:
+            if tag == "template":
+                self._template_depth -= 1
+            return
         if self._ignored_tag:
             if tag == self._ignored_tag:
                 self._ignored_tag = None
@@ -68,7 +77,7 @@ class _BrandHTMLParser(HTMLParser):
             self._heading_tag = None
 
     def handle_data(self, data: str) -> None:
-        if self._ignored_tag:
+        if self._ignored_tag or self._template_depth:
             return
         self.text.append(data)
         if self._in_title:

@@ -79,7 +79,8 @@ Sample fixtures for tests live in `tests/fixtures/`. The main audit schema is:
 Brand DNA extraction parses static HTML title, description, and heading text.
 Description metadata accepts either attribute order, and character references
 are decoded once. Inline heading markup is removed from campaign copy; scripts,
-styles, and comments do not supply copy or tone keywords. JavaScript is not run.
+styles, comments, and inert `template` contents do not supply copy or tone keywords.
+Nested templates are excluded until their matching closing tag. JavaScript is not run.
 Only the first six nonblank headings become headline themes. Empty, whitespace-only,
 and image-only headings do not consume that limit or create blank campaign angles;
 pages without readable heading text retain the default campaign angles.

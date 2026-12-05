@@ -187,3 +187,84 @@ def test_nonempty_headline_reaches_cli_campaign_and_asset_prompts(tmp_path):
     manifest = json.loads(assets["manifest"].read_text(encoding="utf-8"))
     assert len(manifest["assets"]) == 4
     assert all("angle Trusted service." in asset["prompt"] for asset in manifest["assets"])
+
+
+@pytest.mark.parametrize("hidden", [
+    '<title>Hidden title</title><meta name="description" content="Hidden description"><h1>premium hidden offer</h1>',
+    '<template><h1>premium nested offer</h1></template><h2>smart hidden offer</h2>',
+    '<script>const markup = "</template>";</script><style>.fast {}</style><h1>growth hidden offer</h1>',
+])
+def test_inert_templates_do_not_supply_brand_copy(hidden):
+    profile = extract_brand_dna(
+        "https://brand.test",
+        f'<template>{hidden}</template><title>Visible Brand</title>'
+        '<meta name="description" content="Visible description"><h1>Trusted service</h1>',
+    )
+    assert profile["brand_name"] == "Visible Brand"
+    assert profile["description"] == "Visible description"
+    assert profile["headline_themes"] == ["Trusted service"]
+    assert profile["tone_keywords"] == ["trusted"]
+
+
+def test_template_headings_do_not_consume_the_visible_heading_limit():
+    html = "<template>" + "<h1>premium hidden offer</h1>" * 6 + "</template>"
+    html += "".join(f"<h2>Heading {index}</h2>" for index in range(8))
+    profile = extract_brand_dna("https://brand.test", html)
+    assert profile["headline_themes"] == [f"Heading {index}" for index in range(6)]
+
+
+@pytest.mark.parametrize("hidden", [
+    "<template>fast</template>",
+    "<template><template>fast</template>growth</template>",
+])
+def test_inline_template_content_does_not_change_visible_words(hidden):
+    profile = extract_brand_dna(
+        "https://brand.test", f"<h1>pre{hidden}mium service</h1>",
+    )
+    assert profile["headline_themes"] == ["premium service"]
+    assert profile["tone_keywords"] == ["premium"]
+
+
+def test_templates_without_visible_copy_keep_defaults():
+    profile = extract_brand_dna(
+        "https://brand.test", "<template><title>Hidden</title><h1>premium hidden offer</h1></template>",
+    )
+    assert profile["brand_name"] == "brand.test"
+    assert profile["headline_themes"] == []
+    assert profile["tone_keywords"] == ["clear", "credible", "performance"]
+    assert build_campaign_brief(profile)["angles"] == ["proof", "clarity", "speed"]
+
+
+def test_visible_copy_after_nested_templates_reaches_offline_cli_workflow(tmp_path):
+    root = Path(__file__).resolve().parents[1]
+    html = tmp_path / "brand.html"
+    html.write_text(
+        '<template><h1>premium hidden offer</h1><template><h2>fast hidden offer</h2>'
+        '</template><meta name="description" content="Hidden"></template>'
+        '<title>Visible Brand</title><meta name="description" content="Visible description">'
+        '<h1>Trusted service</h1>', encoding="utf-8",
+    )
+    output = tmp_path / "output"
+    env = {**os.environ, "PYTHONPATH": str(root / "src")}
+    subprocess.run(
+        [sys.executable, "-m", "codex_ads.cli", "dna", "--url", "https://brand.test",
+         "--html-file", str(html), "--output-dir", str(output)],
+        cwd=root, env=env, check=True, capture_output=True, text=True, timeout=30,
+    )
+    profile_path = output / "brand-profile.json"
+    profile = json.loads(profile_path.read_text(encoding="utf-8"))
+    assert profile["headline_themes"] == ["Trusted service"]
+    assert profile["tone_keywords"] == ["trusted"]
+    subprocess.run(
+        [sys.executable, "-m", "codex_ads.cli", "create", "--brand-profile", str(profile_path),
+         "--output-dir", str(output)],
+        cwd=root, env=env, check=True, capture_output=True, text=True, timeout=30,
+    )
+    brief_text = (output / "campaign-brief.md").read_text(encoding="utf-8")
+    assert "Hidden" not in brief_text
+    assert "premium" not in brief_text
+    assert "- Trusted service" in brief_text
+    assets = generate_asset_prompts(output, profile, build_campaign_brief(profile))
+    manifest = json.loads(assets["manifest"].read_text(encoding="utf-8"))
+    assert all("angle Trusted service." in asset["prompt"] for asset in manifest["assets"])
+    assert all("tone trusted" in asset["prompt"] for asset in manifest["assets"])
