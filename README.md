@@ -54,6 +54,13 @@ ads photoshoot
 4. Run `codex-ads dna --url https://example.com --html-file sample.html` or let Codex inspect the page directly.
 5. Run `codex-ads create` and `codex-ads generate` to build briefs, asset prompts, and placeholder assets ready for Codex image generation.
 
+Asset generation uses campaign angles in order across the Google square, Meta reel,
+LinkedIn feed, and TikTok cover prompts, cycling back when fewer than four angles
+are provided. A single angle is reused for all formats; more than four angles use
+only the first four in this set. Angle text is preserved in the JSON manifest and
+Markdown prompts. The SVG placeholders retain their format labels. Use
+`--brief-json` to provide an explicit nonempty `angles` list.
+
 ## Example inputs
 
 Sample fixtures for tests live in `tests/fixtures/`. The main audit schema is:
