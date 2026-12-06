@@ -66,6 +66,10 @@ two-color palettes retain the default fallback colors. Invalid profiles return a
 CLI usage error before any asset output is created. Palette strings are not
 validated as CSS colors.
 
+`photoshoot` also requires a nonblank text `--product-name` (default: `Product`).
+Invalid names return a CLI usage error before creating or replacing any assets;
+valid product names retain their original spacing and text.
+
 `create` checks provided `tone_keywords` with the same list and string rules
 before formatting a campaign brief. Missing or empty tone lists retain the
 existing empty tone; valid text and list order are preserved.

@@ -145,7 +145,7 @@ def _placeholder_asset(width: int, height: int, title: str, subtitle: str, palet
 
 
 class BrandProfileError(ValueError):
-    """A brand profile cannot supply valid brief text, asset text or palette values."""
+    """A brand profile or product cannot supply valid creative text or palette values."""
 
 
 def _validate_tone_keywords(tone: object) -> None:
@@ -204,6 +204,8 @@ def generate_asset_prompts(output_dir: str | Path, profile: dict, brief: dict, p
 
 def generate_photoshoot_set(output_dir: str | Path, profile: dict, product_name: str = "Product") -> dict:
     _validate_asset_profile(profile, require_palette=True)
+    if not isinstance(product_name, str) or not product_name.strip():
+        raise BrandProfileError("product_name must be a nonempty string")
     asset_dir = Path(output_dir) / "ad-assets"
     asset_dir.mkdir(parents=True, exist_ok=True)
     styles = ["studio", "floating", "ingredient", "in-use", "lifestyle"]
