@@ -52,8 +52,14 @@ def write_brand_profile(output_dir: str | Path, profile: dict) -> Path:
 
 
 def build_campaign_brief(profile: dict, context: dict | None = None) -> dict:
+    _validate_brand_name(profile)
+    positioning = profile.get("description", "")
+    if not isinstance(positioning, str):
+        raise BrandProfileError("profile.description must be a string when supplied")
     context = context or {}
-    tone = ", ".join(profile.get("tone_keywords", [])[:3])
+    tone_keywords = profile.get("tone_keywords", [])
+    _validate_tone_keywords(tone_keywords)
+    tone = ", ".join(tone_keywords[:3])
     phases = context.get("phases") or ["acquisition", "retargeting", "expansion"]
     concepts = []
     for phase in phases:
@@ -67,8 +73,8 @@ def build_campaign_brief(profile: dict, context: dict | None = None) -> dict:
         )
     return {
         "brand_name": profile["brand_name"],
-        "positioning": profile.get("description", ""),
-        "tone_keywords": profile.get("tone_keywords", []),
+        "positioning": positioning,
+        "tone_keywords": tone_keywords,
         "angles": profile.get("headline_themes", [])[:4] or ["proof", "clarity", "speed"],
         "concepts": concepts,
         "platform_matrix": {
@@ -138,7 +144,36 @@ def _placeholder_asset(width: int, height: int, title: str, subtitle: str, palet
     )
 
 
+class BrandProfileError(ValueError):
+    """A brand profile or product cannot supply valid creative text or palette values."""
+
+
+def _validate_tone_keywords(tone: object) -> None:
+    if not isinstance(tone, list) or any(not isinstance(item, str) or not item.strip() for item in tone):
+        raise BrandProfileError("profile.tone_keywords must be a list of nonempty strings")
+
+
+def _validate_brand_name(profile: dict) -> None:
+    if not isinstance(profile, dict):
+        raise BrandProfileError("profile must be a JSON object")
+    name = profile.get("brand_name")
+    if not isinstance(name, str) or not name.strip():
+        raise BrandProfileError("profile.brand_name must be a nonempty string")
+
+
+def _validate_asset_profile(profile: dict, *, require_palette: bool) -> None:
+    _validate_brand_name(profile)
+    _validate_tone_keywords(profile.get("tone_keywords"))
+    if require_palette:
+        palette = profile.get("color_palette")
+        if not isinstance(palette, list) or not palette or any(
+            not isinstance(item, str) or not item.strip() for item in palette
+        ):
+            raise BrandProfileError("profile.color_palette must be a nonempty list of nonempty strings")
+
+
 def generate_asset_prompts(output_dir: str | Path, profile: dict, brief: dict, placeholder: bool = True) -> dict:
+    _validate_asset_profile(profile, require_palette=placeholder)
     asset_dir = Path(output_dir) / "ad-assets"
     asset_dir.mkdir(parents=True, exist_ok=True)
     specs = {
@@ -168,6 +203,9 @@ def generate_asset_prompts(output_dir: str | Path, profile: dict, brief: dict, p
 
 
 def generate_photoshoot_set(output_dir: str | Path, profile: dict, product_name: str = "Product") -> dict:
+    _validate_asset_profile(profile, require_palette=True)
+    if not isinstance(product_name, str) or not product_name.strip():
+        raise BrandProfileError("product_name must be a nonempty string")
     asset_dir = Path(output_dir) / "ad-assets"
     asset_dir.mkdir(parents=True, exist_ok=True)
     styles = ["studio", "floating", "ingredient", "in-use", "lifestyle"]
