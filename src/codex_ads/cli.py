@@ -81,8 +81,55 @@ def _load_brief(path: str) -> dict:
     return {"angles": [line[2:] for line in text.splitlines() if line.startswith("- ")] or ["performance clarity"]}
 
 
+def _protect_input_files(command_parser: argparse.ArgumentParser, args: argparse.Namespace) -> None:
+    if args.command == "sync":
+        return
+
+    # Plan every file in the bundle before any writer can replace an input.
+    output_names = {
+        "audit": ["ADS-AUDIT-REPORT.md", "ADS-ACTION-PLAN.md", "ADS-QUICK-WINS.md", "ads-audit-summary.json"],
+        "creative": ["ADS-CREATIVE-AUDIT.md"],
+        "landing": ["ADS-LANDING-AUDIT.md"],
+        "budget": ["ADS-BUDGET-REVIEW.md"],
+        "plan": ["ADS-PLAN.md"],
+        "competitor": ["ADS-COMPETITOR.md"],
+        "math": ["ADS-MATH.md"],
+        "test": ["ADS-TEST-PLAN.md"],
+        "report": ["ADS-REPORT.pdf"],
+        "dna": ["brand-profile.json"],
+        "create": ["campaign-brief.md"],
+        "generate": [
+            "ad-assets/google-square.svg", "ad-assets/meta-reel.svg", "ad-assets/linkedin-feed.svg",
+            "ad-assets/tiktok-video-cover.svg", "ad-assets/asset-manifest.json", "ad-assets/asset-prompts.md",
+        ],
+        "photoshoot": [
+            "ad-assets/photoshoot-studio.svg", "ad-assets/photoshoot-floating.svg", "ad-assets/photoshoot-ingredient.svg",
+            "ad-assets/photoshoot-in-use.svg", "ad-assets/photoshoot-lifestyle.svg", "ad-assets/photoshoot-prompts.json",
+        ],
+    }
+    filenames = [f"{args.command}-audit.json"] if args.command in PLATFORM_CONFIG else output_names[args.command]
+    outputs = [Path(args.output_dir) / name for name in filenames]
+    inputs = [getattr(args, name, None) for name in ("input_path", "summary", "html_file", "brand_profile", "context")]
+    if args.command == "generate":
+        inputs.append(args.brief_json or args.brief)
+
+    for input_name in inputs:
+        if input_name is None:
+            continue
+        source = Path(input_name)
+        for target in outputs:
+            if source.resolve() == target.resolve() or (
+                source.exists() and target.exists() and source.samefile(target)
+            ):
+                command_parser.error(
+                    f"Output {target} would overwrite input {source}; choose a different --output-dir."
+                )
+
+
 def main() -> None:
-    args = parser().parse_args()
+    command_parser = parser()
+    args = command_parser.parse_args()
+    _protect_input_files(command_parser, args)
 
     if args.command == "audit":
         summary = build_portfolio_audit(load_json(args.input_path))
