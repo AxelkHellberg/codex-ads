@@ -81,6 +81,15 @@ numeric rules. Strings such as `"false"` or `"0.08"`, containers and non-finite
 numbers produce warning findings rather than passing a rule or aborting the
 audit. Missing metrics retain their existing warning behavior.
 
+Fractional audit metrics, including spend shares, completion rates and coverage
+ratios, use numbers from 0 to 1 inclusive (for example, `0.08` means 8%). Values
+outside this range produce a warning finding with an explanation instead of a
+pass/fail assessment. This applies to `wasted_spend_pct`, `fatigue_index`,
+`learning_limited_pct`, `audience_overlap_pct`, `video_completion_rate`,
+`form_completion_rate`, `campaigns_under_min_budget_pct`, `native_tiktok_ratio`,
+`rsa_asset_coverage_pct`, `cpp_coverage_pct` and `search_match_broad_pct`. Counts,
+durations, EMQ scores and budget-to-CPA multiples keep their existing thresholds.
+
 Audit inputs, `platforms`, each selected platform and its `metrics` must be JSON
 objects. Explicit nulls, arrays and scalars in these positions are rejected with
 a field-specific CLI usage error before writing reports. Omitted `platforms`
