@@ -90,6 +90,10 @@ pass/fail assessment. This applies to `wasted_spend_pct`, `fatigue_index`,
 `rsa_asset_coverage_pct`, `cpp_coverage_pct` and `search_match_broad_pct`. Counts,
 durations, EMQ scores and budget-to-CPA multiples keep their existing thresholds.
 
+Numeric audit metrics must also be nonnegative: negative counts, durations, EMQ
+scores and budget-to-CPA multiples produce invalid-data warnings with the same
+45-point score. Zero and positive scalar values retain their existing thresholds.
+
 Audit inputs, `platforms`, each selected platform and its `metrics` must be JSON
 objects. Explicit nulls, arrays and scalars in these positions are rejected with
 a field-specific CLI usage error before writing reports. Omitted `platforms`

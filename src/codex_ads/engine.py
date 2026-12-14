@@ -138,6 +138,8 @@ def _evaluate(rule: Rule, value: Any) -> tuple[str, float, str]:
             return "warning", 45.0, f"Invalid {rule.metric}: expected a finite JSON number."
         if rule.fraction and not 0 <= value <= 1:
             return "warning", 45.0, f"Invalid {rule.metric}: expected a fraction between 0 and 1 inclusive."
+        if value < 0:
+            return "warning", 45.0, f"Invalid {rule.metric}: expected a nonnegative JSON number."
 
     if rule.evaluator == "bool_true":
         status = "pass" if bool(value) else "fail"
