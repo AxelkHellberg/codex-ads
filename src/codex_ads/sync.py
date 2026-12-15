@@ -207,6 +207,8 @@ def sync_repo(
     commit: bool = False,
     push: bool = False,
 ) -> dict:
+    if push and not commit:
+        raise ValueError("--push requires --commit")
     root = Path(repo_root).resolve()
     mapping = load_mapping(root / "sync" / "upstream-map.yaml")
     state_path = root / "sync" / "upstream-state.json"

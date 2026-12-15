@@ -82,7 +82,10 @@ def _load_brief(path: str) -> dict:
 
 
 def main() -> None:
-    args = parser().parse_args()
+    command_parser = parser()
+    args = command_parser.parse_args()
+    if args.command == "sync" and args.push and not args.commit:
+        command_parser.error("--push requires --commit")
 
     if args.command == "audit":
         summary = build_portfolio_audit(load_json(args.input_path))

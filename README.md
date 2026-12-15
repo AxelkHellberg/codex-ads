@@ -98,6 +98,12 @@ python3 scripts/sync_upstream.py --verify --commit --push
 
 Generated upstream inventories are written under `sync/generated/`.
 
+For both `codex-ads sync` and the standalone script, `--push` requires `--commit`.
+An invalid combination exits with a usage error before reading sync configuration,
+checking upstream, verifying, or changing files. The Python `sync_repo` API rejects
+`push=True, commit=False` with `ValueError` at the same boundary. Omitting both
+options keeps the update local; `--commit` alone creates a local sync commit.
+
 The `tracked_branch` in `sync/upstream-state.json` controls both the remote-head
 lookup and the shallow clone. A configured release branch can be synced even
 when its commits are absent from the upstream default branch.
