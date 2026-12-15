@@ -13,6 +13,8 @@ def main() -> None:
     parser.add_argument("--commit", action="store_true")
     parser.add_argument("--push", action="store_true")
     args = parser.parse_args()
+    if args.push and not args.commit:
+        parser.error("--push requires --commit")
     print(json.dumps(sync_repo(Path(__file__).resolve().parent.parent, verify=args.verify, commit=args.commit, push=args.push), indent=2))
 
 
