@@ -92,7 +92,12 @@ durations, EMQ scores and budget-to-CPA multiples keep their existing thresholds
 
 Numeric audit metrics must also be nonnegative: negative counts, durations, EMQ
 scores and budget-to-CPA multiples produce invalid-data warnings with the same
-45-point score. Zero and positive scalar values retain their existing thresholds.
+45-point score. Literal counts (`distinct_creatives`, `native_format_count`,
+`audience_size`, `creative_angles`, `safe_zone_violations` and `tap_coverage_count`)
+must also be whole numbers; fractional values produce the same invalid-data
+warning. Integer-valued JSON numbers such as `4.0` remain accepted. Durations,
+review ages, EMQ scores and budget-to-CPA multiples may remain fractional.
+Valid scalar values retain their existing thresholds.
 
 Audit inputs, `platforms`, each selected platform and its `metrics` must be JSON
 objects. Explicit nulls, arrays and scalars in these positions are rejected with

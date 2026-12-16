@@ -24,6 +24,7 @@ class Rule:
     recommendation: str
     note: str
     fraction: bool = False
+    count: bool = False
 
 
 PLATFORM_CONFIG: dict[str, dict[str, Any]] = {
@@ -52,7 +53,7 @@ PLATFORM_CONFIG: dict[str, dict[str, Any]] = {
         "rules": [
             Rule("M01", "Pixel or CAPI is active", "signal", "critical", "pixel_or_capi_live", "bool_true", True, None, "Repair browser and server-side events before changing campaigns.", "Optimization quality depends on signal density."),
             Rule("M02", "EMQ stays above 6.0", "signal", "high", "emq_score", "min", 8.0, 6.0, "Increase event match parameters and server-side identifiers.", "Low EMQ reduces modeled lift."),
-            Rule("M03", "Creative diversity is healthy", "creative", "high", "distinct_creatives", "min", 10, 6, "Add genuinely distinct hooks, formats, and offers.", "Meta benefits from fresh creative breadth."),
+            Rule("M03", "Creative diversity is healthy", "creative", "high", "distinct_creatives", "min", 10, 6, "Add genuinely distinct hooks, formats, and offers.", "Meta benefits from fresh creative breadth.", count=True),
             Rule("M04", "Fatigue is under control", "creative", "medium", "fatigue_index", "max", 0.35, 0.55, "Rotate new concepts before the current set stalls.", "High fatigue drags CPM and CTR.", fraction=True),
             Rule("M05", "Learning-limited share stays low", "structure", "high", "learning_limited_pct", "max", 0.20, 0.35, "Consolidate fragmented ad sets and reduce premature edits.", "Too much fragmentation keeps delivery unstable.", fraction=True),
             Rule("M06", "Audience overlap stays below 25%", "audience", "medium", "audience_overlap_pct", "max", 0.15, 0.25, "Simplify overlapping ad sets and let broad targeting work.", "Overlap can inflate costs and muddle learning.", fraction=True),
@@ -63,7 +64,7 @@ PLATFORM_CONFIG: dict[str, dict[str, Any]] = {
         "weights": {"creative": 0.35, "targeting": 0.20, "measurement": 0.25, "format": 0.20},
         "rules": [
             Rule("Y01", "Primary hook lands inside 5 seconds", "creative", "high", "hook_seconds", "max", 3, 5, "Recut the opening to land the promise earlier.", "Skippable formats punish slow openings."),
-            Rule("Y02", "Channel includes multiple native formats", "format", "medium", "native_format_count", "min", 4, 2, "Build separate assets for Shorts, bumper, skippable, and Demand Gen.", "One format rarely carries the whole funnel."),
+            Rule("Y02", "Channel includes multiple native formats", "format", "medium", "native_format_count", "min", 4, 2, "Build separate assets for Shorts, bumper, skippable, and Demand Gen.", "One format rarely carries the whole funnel.", count=True),
             Rule("Y03", "Video completion stays above 20%", "creative", "medium", "video_completion_rate", "min", 0.35, 0.20, "Trim length and tighten story progression.", "Completion signals weak resonance.", fraction=True),
             Rule("Y04", "Measurement is tied to video outcomes", "measurement", "high", "video_conversions_modeled", "bool_true", True, None, "Set engaged-view and site conversions before optimization.", "Video spend without measurement is hard to defend."),
             Rule("Y05", "CTV coverage is intentional", "targeting", "low", "ctv_enabled", "bool_true", True, None, "Review whether CTV inventory should be on or explicitly excluded.", "Connected TV often changes CPM mix."),
@@ -74,9 +75,9 @@ PLATFORM_CONFIG: dict[str, dict[str, Any]] = {
         "weights": {"signal": 0.25, "audience": 0.25, "creative": 0.20, "leadgen": 0.15, "budget": 0.15},
         "rules": [
             Rule("L01", "Insight Tag is live", "signal", "critical", "insight_tag_live", "bool_true", True, None, "Fix the tag before expanding spend.", "LinkedIn optimization is weak without durable signals."),
-            Rule("L02", "Audience size stays above 50k", "audience", "medium", "audience_size", "min", 150000, 50000, "Broaden targeting or stack exclusions differently.", "Tiny audiences spike CPM."),
+            Rule("L02", "Audience size stays above 50k", "audience", "medium", "audience_size", "min", 150000, 50000, "Broaden targeting or stack exclusions differently.", "Tiny audiences spike CPM.", count=True),
             Rule("L03", "Lead-gen form completion rate is healthy", "leadgen", "high", "form_completion_rate", "min", 0.20, 0.10, "Shorten the form and move lower-value questions downstream.", "Friction compounds on LinkedIn.", fraction=True),
-            Rule("L04", "Creative variants cover multiple angles", "creative", "medium", "creative_angles", "min", 4, 2, "Build more variants by persona, pain, and proof type.", "B2B creatives need more than one angle."),
+            Rule("L04", "Creative variants cover multiple angles", "creative", "medium", "creative_angles", "min", 4, 2, "Build more variants by persona, pain, and proof type.", "B2B creatives need more than one angle.", count=True),
             Rule("L05", "Budget is not trapped in testing", "budget", "medium", "campaigns_under_min_budget_pct", "max", 0.20, 0.40, "Concentrate spend into fewer ad groups or campaigns.", "Too many low-budget campaigns never exit learning.", fraction=True),
         ],
     },
@@ -88,7 +89,7 @@ PLATFORM_CONFIG: dict[str, dict[str, Any]] = {
             Rule("T02", "Sound-on readiness is present", "creative", "high", "sound_on_ready", "bool_true", True, None, "Add spoken hooks, captions, and music-aware edits.", "Silent assets underperform on TikTok."),
             Rule("T03", "Events API or pixel is live", "signal", "critical", "events_api_live", "bool_true", True, None, "Stabilize signal collection before scale decisions.", "Signal quality drives Smart+ outcomes."),
             Rule("T04", "Budget can clear the learning bar", "bidding", "high", "daily_budget_vs_cpa_multiple", "min", 50, 20, "Raise budget or narrow testing scope.", "TikTok needs enough spend to learn."),
-            Rule("T05", "Safe-zone compliance is clean", "structure", "medium", "safe_zone_violations", "max", 0, 2, "Reframe text and product shots away from UI overlays.", "Bad framing hurts readability."),
+            Rule("T05", "Safe-zone compliance is clean", "structure", "medium", "safe_zone_violations", "max", 0, 2, "Reframe text and product shots away from UI overlays.", "Bad framing hurts readability.", count=True),
         ],
     },
     "microsoft": {
@@ -110,7 +111,7 @@ PLATFORM_CONFIG: dict[str, dict[str, Any]] = {
             Rule("A02", "CPP coverage is broad enough", "creative", "medium", "cpp_coverage_pct", "min", 0.70, 0.40, "Create more Custom Product Pages mapped to major audiences.", "Low CPP coverage weakens message match.", fraction=True),
             Rule("A03", "AdAttributionKit or MMP is validated", "signal", "critical", "attribution_verified", "bool_true", True, None, "Verify attribution stack before scaling bids.", "Mobile spend without verified attribution is risky."),
             Rule("A04", "Search match is constrained", "bids", "medium", "search_match_broad_pct", "max", 0.15, 0.30, "Tighten discovery and protect exact intent buckets.", "Too much search match can dilute spend.", fraction=True),
-            Rule("A05", "Placement coverage is deliberate", "coverage", "low", "tap_coverage_count", "min", 3, 2, "Review Search, Today, and Product Pages placements.", "Coverage should reflect the funnel plan."),
+            Rule("A05", "Placement coverage is deliberate", "coverage", "low", "tap_coverage_count", "min", 3, 2, "Review Search, Today, and Product Pages placements.", "Coverage should reflect the funnel plan.", count=True),
         ],
     },
 }
@@ -140,6 +141,8 @@ def _evaluate(rule: Rule, value: Any) -> tuple[str, float, str]:
             return "warning", 45.0, f"Invalid {rule.metric}: expected a fraction between 0 and 1 inclusive."
         if value < 0:
             return "warning", 45.0, f"Invalid {rule.metric}: expected a nonnegative JSON number."
+        if rule.count and isinstance(value, float) and not value.is_integer():
+            return "warning", 45.0, f"Invalid {rule.metric}: expected a nonnegative whole-number count."
 
     if rule.evaluator == "bool_true":
         status = "pass" if bool(value) else "fail"
