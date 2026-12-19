@@ -222,6 +222,11 @@ def audit_platform(name: str, payload: dict[str, Any]) -> dict[str, Any]:
 
 def build_portfolio_audit(payload: dict[str, Any]) -> dict[str, Any]:
     platforms = payload.get("platforms", {})
+    unsupported = sorted(set(platforms) - set(PLATFORM_CONFIG))
+    if unsupported:
+        names = ", ".join(repr(name) for name in unsupported)
+        supported = ", ".join(PLATFORM_CONFIG)
+        raise ValueError(f"platforms contains unsupported platform names: {names}. Supported platforms: {supported}.")
     results = []
     total_budget = 0.0
     for name in PLATFORM_CONFIG:
