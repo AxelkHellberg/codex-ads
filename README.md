@@ -56,7 +56,13 @@ ads photoshoot
 
 ## Example inputs
 
-Sample fixtures for tests live in `tests/fixtures/`. The main audit schema is:
+Sample fixtures for tests live in `tests/fixtures/`.
+
+Portfolio platform keys must be `google`, `meta`, `youtube`, `linkedin`, `tiktok`,
+`microsoft`, or `apple`. Unknown names produce a CLI usage error before reports
+are written, so misspelled platforms cannot silently disappear from the audit.
+
+The main audit schema is:
 
 ```json
 {

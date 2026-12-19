@@ -82,10 +82,15 @@ def _load_brief(path: str) -> dict:
 
 
 def main() -> None:
-    args = parser().parse_args()
+    command_parser = parser()
+    args = command_parser.parse_args()
 
     if args.command == "audit":
-        summary = build_portfolio_audit(load_json(args.input_path))
+        payload = load_json(args.input_path)
+        try:
+            summary = build_portfolio_audit(payload)
+        except ValueError as exc:
+            command_parser.error(str(exc))
         outputs = write_audit_bundle(args.output_dir, summary)
         print(json.dumps({key: str(value) for key, value in outputs.items()}, indent=2))
         return
