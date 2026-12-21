@@ -15,7 +15,11 @@ def main() -> None:
     args = parser.parse_args()
     if args.push and not args.commit:
         parser.error("--push requires --commit")
-    print(json.dumps(sync_repo(Path(__file__).resolve().parent.parent, verify=args.verify, commit=args.commit, push=args.push), indent=2))
+    try:
+        result = sync_repo(Path(__file__).resolve().parent.parent, verify=args.verify, commit=args.commit, push=args.push)
+    except ValueError as exc:
+        parser.error(str(exc))
+    print(json.dumps(result, indent=2))
 
 
 if __name__ == "__main__":

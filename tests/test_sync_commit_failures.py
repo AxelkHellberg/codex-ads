@@ -125,7 +125,8 @@ def test_push_failure_keeps_committed_checkpoint(tmp_path: Path) -> None:
     assert json.loads((repo / STATE_PATH).read_text())["last_synced_sha"] == head
     assert (repo / STATE_PATH).read_bytes() == git(repo, "show", f"HEAD:{STATE_PATH}").encode() + b"\n"
     # A subsequent run does not automatically replay an unresolved push.
-    assert sync_module.sync_repo(repo, commit=True, push=True)["status"] == "noop"
+    with pytest.raises(ValueError, match="local HEAD to match origin main exactly"):
+        sync_module.sync_repo(repo, commit=True, push=True)
     assert git(remote, "rev-parse", "main") == before_head
 
 

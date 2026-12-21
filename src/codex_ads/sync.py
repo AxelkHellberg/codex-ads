@@ -165,9 +165,50 @@ def _git_changed(repo_root: Path) -> bool:
     return bool(result.stdout.strip())
 
 
+def _publication_checkout(repo_root: Path) -> tuple[str, str]:
+    try:
+        branch = _run(["git", "symbolic-ref", "--quiet", "HEAD"], cwd=repo_root).stdout.strip()
+    except (OSError, subprocess.CalledProcessError) as exc:
+        raise ValueError("--push requires the consumer checkout to be on branch main.") from exc
+    if branch != "refs/heads/main":
+        raise ValueError("--push requires the consumer checkout to be on branch main.")
+    try:
+        head = _run(["git", "rev-parse", "HEAD"], cwd=repo_root).stdout.strip()
+        destinations = _run(
+            ["git", "remote", "get-url", "--push", "--all", "origin"], cwd=repo_root,
+        ).stdout.splitlines()
+        if len(destinations) != 1:
+            raise ValueError("--push requires exactly one origin push destination.")
+        resolved = _run(
+            ["git", "ls-remote", "--get-url", destinations[0]], cwd=repo_root,
+        ).stdout.splitlines()
+        if resolved != destinations:
+            raise ValueError("--push requires an origin push URL that resolves consistently for remote verification.")
+    except (OSError, subprocess.CalledProcessError) as exc:
+        raise ValueError("--push requires a readable current HEAD and origin push destination.") from exc
+    return head, destinations[0]
+
+
+def _check_publication_base(repo_root: Path) -> None:
+    head, destination = _publication_checkout(repo_root)
+    try:
+        refs = _run(
+            ["git", "ls-remote", "--exit-code", destination, "refs/heads/main"],
+            cwd=repo_root,
+        ).stdout.splitlines()
+    except (OSError, subprocess.CalledProcessError) as exc:
+        raise ValueError("--push requires a readable origin main branch; no sync files were committed.") from exc
+    if _publication_checkout(repo_root) != (head, destination):
+        raise ValueError("--push requires unchanged HEAD and push destination during remote verification; reconcile concurrent changes first.")
+    if len(refs) != 1 or refs[0].split() != [head, "refs/heads/main"]:
+        raise ValueError("--push requires local HEAD to match origin main exactly; reconcile local and remote history first.")
+
+
 def _commit_and_push(
     repo_root: Path, message: str, push: bool, *, checkpoint_state: dict | None = None,
 ) -> None:
+    if push and (checkpoint_state is not None or _git_changed(repo_root)):
+        _check_publication_base(repo_root)
     state_path = repo_root / "sync" / "upstream-state.json"
     if checkpoint_state is not None:
         before_head = _run(["git", "rev-parse", "HEAD"], cwd=repo_root).stdout
@@ -210,6 +251,8 @@ def sync_repo(
     if push and not commit:
         raise ValueError("--push requires --commit")
     root = Path(repo_root).resolve()
+    if push:
+        _check_publication_base(root)
     mapping = load_mapping(root / "sync" / "upstream-map.yaml")
     state_path = root / "sync" / "upstream-state.json"
     state = load_state(state_path)

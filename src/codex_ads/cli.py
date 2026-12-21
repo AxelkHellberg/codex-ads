@@ -155,7 +155,11 @@ def main() -> None:
         return
 
     if args.command == "sync":
-        print(json.dumps(sync_repo(Path.cwd(), verify=args.verify, commit=args.commit, push=args.push), indent=2))
+        try:
+            result = sync_repo(Path.cwd(), verify=args.verify, commit=args.commit, push=args.push)
+        except ValueError as exc:
+            command_parser.error(str(exc))
+        print(json.dumps(result, indent=2))
         return
 
 

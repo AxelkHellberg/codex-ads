@@ -110,6 +110,15 @@ def test_failed_verification_restores_generated_output(
             (generated / name).write_bytes(f"Confirmed {name}\r\n".encode())
         (generated / "local-note.txt").write_bytes(b"Keep unrelated files.\n")
     before_files = {path.name: path.read_bytes() for path in generated.glob("*")}
+    git(repo, "init", "-b", "main")
+    git(repo, "config", "user.name", "Test")
+    git(repo, "config", "user.email", "test@example.test")
+    git(repo, "add", ".")
+    git(repo, "commit", "-m", "Initial consumer")
+    remote = tmp_path / "consumer.git"
+    git(tmp_path, "init", "--bare", str(remote))
+    git(repo, "remote", "add", "origin", str(remote))
+    git(repo, "push", "origin", "main")
     state = repo / "sync" / "upstream-state.json"
     before_state = state.read_bytes()
     commits = []

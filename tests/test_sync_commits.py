@@ -44,6 +44,7 @@ def test_sync_commit_preserves_unrelated_index(
     remote = tmp_path / "remote.git"
     git(tmp_path, "init", "--bare", str(remote))
     git(repo, "remote", "add", "origin", str(remote))
+    git(repo, "push", "origin", "main")
     (repo / staged_path).write_text("Staged user work.\n")
     git(repo, "add", staged_path)
     index_before = git(repo, "diff", "--cached", "--binary")

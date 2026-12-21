@@ -90,6 +90,21 @@ Run it locally:
 python3 scripts/sync_upstream.py --verify
 ```
 
+Publishing with `--commit --push` requires the consumer checkout to be on
+`main`, with its current commit exactly matching the freshly queried `main`
+branch at the single configured `origin` push destination. Detached checkouts,
+other branches, unpublished local commits, remote changes, and missing or
+unreadable remote branches stop before sync work begins. Origin URLs that would
+be rewritten again to a different destination during verification are rejected.
+This prevents a sync
+push from publishing unrelated committed history. Resolve these differences
+explicitly before retrying, including after a failed push; sync does not retry
+an unresolved publication. Commit-only syncs can still run on feature branches.
+The branch, commit and push destination are reread after each remote query, and
+the base is checked again before committing the candidate. The final push
+remains non-forcing if the remote advances meanwhile. These checks do not lock
+the checkout or remote against concurrent changes.
+
 To let it stage, commit, and push after verification:
 
 ```bash
