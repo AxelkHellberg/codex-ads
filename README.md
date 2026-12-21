@@ -90,6 +90,21 @@ Run it locally:
 python3 scripts/sync_upstream.py --verify
 ```
 
+Publishing with `--commit --push` requires the consumer checkout to be on
+`main`, with its current commit exactly matching the freshly queried `main`
+branch at the single configured `origin` push destination. Detached checkouts,
+other branches, unpublished local commits, remote changes, and missing or
+unreadable remote branches stop before sync work begins. Origin URLs that would
+be rewritten again to a different destination during verification are rejected.
+This prevents a sync
+push from publishing unrelated committed history. Resolve these differences
+explicitly before retrying, including after a failed push; sync does not retry
+an unresolved publication. Commit-only syncs can still run on feature branches.
+The branch, commit and push destination are reread after each remote query, and
+the base is checked again before committing the candidate. The final push
+remains non-forcing if the remote advances meanwhile. These checks do not lock
+the checkout or remote against concurrent changes.
+
 To let it stage, commit, and push after verification:
 
 ```bash
@@ -97,6 +112,34 @@ python3 scripts/sync_upstream.py --verify --commit --push
 ```
 
 Generated upstream inventories are written under `sync/generated/`.
+
+For both `codex-ads sync` and the standalone script, `--push` requires `--commit`.
+An invalid combination exits with a usage error before reading sync configuration,
+checking upstream, verifying, or changing files. The Python `sync_repo` API rejects
+`push=True, commit=False` with `ValueError` at the same boundary. Omitting both
+options keeps the update local; `--commit` alone creates a local sync commit.
+
+The `tracked_branch` in `sync/upstream-state.json` controls both the remote-head
+lookup and the shallow clone. A configured release branch can be synced even
+when its commits are absent from the upstream default branch.
+
+Sync starts with a shallow upstream clone. If the previous checkpoint is older
+than that history window, it fetches the checkpoint before calculating the change
+inventory. An unavailable checkpoint stops the sync without advancing its state
+or replacing generated inventories.
+
+With `--verify`, tests inspect the proposed generated output before the checkpoint
+advances. If verification fails, sync restores the previous generated files and
+removes newly created outputs, leaving the confirmed inventory and checkpoint
+together for the next attempt.
+
+With `--commit`, a failed local staging or commit operation restores the previous
+checkpoint bytes and its original index entry when Git confirms that `HEAD` did
+not change. Generated candidate inventories remain available for inspection;
+after fixing the local failure, rerunning sync rebuilds and commits the update.
+A failed push, changed `HEAD`, or unavailable `HEAD` read-back preserves the
+candidate checkpoint. Inspect local and remote history before recovering those
+outcomes; sync does not automatically retry a failed push.
 
 ## Verification
 

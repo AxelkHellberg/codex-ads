@@ -82,7 +82,10 @@ def _load_brief(path: str) -> dict:
 
 
 def main() -> None:
-    args = parser().parse_args()
+    command_parser = parser()
+    args = command_parser.parse_args()
+    if args.command == "sync" and args.push and not args.commit:
+        command_parser.error("--push requires --commit")
 
     if args.command == "audit":
         summary = build_portfolio_audit(load_json(args.input_path))
@@ -152,7 +155,11 @@ def main() -> None:
         return
 
     if args.command == "sync":
-        print(json.dumps(sync_repo(Path.cwd(), verify=args.verify, commit=args.commit, push=args.push), indent=2))
+        try:
+            result = sync_repo(Path.cwd(), verify=args.verify, commit=args.commit, push=args.push)
+        except ValueError as exc:
+            command_parser.error(str(exc))
+        print(json.dumps(result, indent=2))
         return
 
 
