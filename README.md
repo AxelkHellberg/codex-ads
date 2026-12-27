@@ -54,6 +54,16 @@ ads photoshoot
 4. Run `codex-ads dna --url https://example.com --html-file sample.html` or let Codex inspect the page directly.
 5. Run `codex-ads create` and `codex-ads generate` to build briefs, asset prompts, and placeholder assets ready for Codex image generation.
 
+Audit scores use the configured category weights normalized across categories that
+have rules. Categories without rules do not receive an invented score: they are
+omitted from `category_breakdown` and listed in `unassessed_categories` in platform
+JSON results, with a coverage note in Markdown and PDF reports. Currently Google
+`ads` and TikTok `performance` are unassessed. A score of 100 means all assessed
+rules pass; it does not mean those omitted categories were evaluated. Missing
+metrics for existing rules still produce warnings with a score of 45. This
+normalization changes Google and TikTok scores; their rule thresholds and relative
+category weights are unchanged.
+
 ## Example inputs
 
 Sample fixtures for tests live in `tests/fixtures/`. The main audit schema is:
