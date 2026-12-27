@@ -187,12 +187,19 @@ def audit_platform(name: str, payload: dict[str, Any]) -> dict[str, Any]:
         )
 
     weighted = 0.0
+    assessed_weight = 0.0
     category_breakdown = {}
+    unassessed_categories = []
     for category, weight in config["weights"].items():
-        values = category_scores.get(category) or [50.0]
+        values = category_scores[category]
+        if not values:
+            unassessed_categories.append(category)
+            continue
         avg = sum(values) / len(values)
         weighted += avg * weight
+        assessed_weight += weight
         category_breakdown[category] = round(avg, 1)
+    weighted = weighted / assessed_weight if assessed_weight else 0.0
 
     findings.sort(
         key=lambda item: (
@@ -215,6 +222,7 @@ def audit_platform(name: str, payload: dict[str, Any]) -> dict[str, Any]:
         "score": round(weighted, 1),
         "grade": grade_for(weighted),
         "category_breakdown": category_breakdown,
+        "unassessed_categories": unassessed_categories,
         "findings": findings,
         "quick_wins": quick_wins,
     }
@@ -310,6 +318,9 @@ def write_audit_bundle(output_dir: str | Path, summary: dict[str, Any]) -> dict[
                     "",
                 ]
             )
+            if platform.get("unassessed_categories"):
+                categories = ", ".join(f"`{category}`" for category in platform["unassessed_categories"])
+                report_lines.extend([f"- Not assessed (no rules): {categories}", ""])
             rows = [
                 (
                     finding["id"],

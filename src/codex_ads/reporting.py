@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+from html import escape
 from pathlib import Path
 
 from reportlab.lib.pagesizes import LETTER
@@ -31,6 +32,9 @@ def build_pdf_report(summary_path: str | Path, output_dir: str | Path) -> Path:
                 Paragraph(f"Score: {platform['score']} ({platform['grade']})", styles["BodyText"]),
             ]
         )
+        if platform.get("unassessed_categories"):
+            categories = ", ".join(platform["unassessed_categories"])
+            story.append(Paragraph(f"Not assessed (no rules): {escape(categories)}", styles["BodyText"]))
         for finding in platform.get("findings", [])[:5]:
             story.append(
                 Paragraph(
