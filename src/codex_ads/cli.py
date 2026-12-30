@@ -126,9 +126,9 @@ def _protect_input_files(command_parser: argparse.ArgumentParser, args: argparse
                 )
 
 
-def main() -> None:
+def main(argv: list[str] | None = None) -> None:
     command_parser = parser()
-    args = command_parser.parse_args()
+    args = command_parser.parse_args(argv)
     _protect_input_files(command_parser, args)
 
     if args.command == "audit":
