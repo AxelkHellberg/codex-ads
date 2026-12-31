@@ -56,6 +56,12 @@ ads photoshoot
 
 ## Example inputs
 
+Individual platform commands accept either a direct platform object or a portfolio
+object containing the requested platform. For example, `codex-ads google` requires
+`platforms.google` when the input includes a `platforms` object; it reports an input
+error if that entry is missing instead of scoring the portfolio root as Google
+data. Omitting input still produces the existing missing-metrics assessment.
+
 Sample fixtures for tests live in `tests/fixtures/`. The main audit schema is:
 
 ```json

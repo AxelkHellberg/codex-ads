@@ -248,7 +248,11 @@ def audit_platform(name: str, payload: dict[str, Any]) -> dict[str, Any]:
 def build_platform_audit(name: str, payload: dict[str, Any]) -> dict[str, Any]:
     payload = _audit_object(payload, "audit input")
     platforms = _audit_object(payload.get("platforms", {}), "platforms")
-    return audit_platform(name, platforms.get(name, payload))
+    if "platforms" in payload:
+        if name not in platforms:
+            raise ValueError(f"platforms.{name} is required for the {name} audit")
+        return audit_platform(name, platforms[name])
+    return audit_platform(name, payload)
 
 
 def build_portfolio_audit(payload: dict[str, Any]) -> dict[str, Any]:
