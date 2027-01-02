@@ -2,15 +2,68 @@ from __future__ import annotations
 
 import json
 import re
+from codecs import BOM_UTF8, BOM_UTF16_BE, BOM_UTF16_LE, lookup
+from email.message import Message
+from html.parser import HTMLParser
 from pathlib import Path
 from urllib.parse import urlparse
 from urllib.request import Request, urlopen
 
 
+class _HTMLCharsets(HTMLParser):
+    def __init__(self):
+        super().__init__(convert_charrefs=False)
+        self.charsets = []
+
+    def handle_starttag(self, tag, attributes):
+        if tag != "meta":
+            return
+        attrs = {}
+        for name, value in attributes:
+            attrs.setdefault(name, value)
+        if attrs.get("charset"):
+            self.charsets.append(attrs["charset"])
+        elif (attrs.get("http-equiv") or "").lower() == "content-type":
+            header = Message()
+            header["Content-Type"] = attrs.get("content") or ""
+            charset = header.get_content_charset()
+            if charset:
+                self.charsets.append(charset)
+
+
+def _decode_html(body: bytes, http_charset: str | None) -> str:
+    # A Unicode signature takes precedence even over an HTTP charset.
+    for bom, encoding in ((BOM_UTF8, "utf-8"), (BOM_UTF16_LE, "utf-16-le"),
+                          (BOM_UTF16_BE, "utf-16-be")):
+        if body.startswith(bom):
+            return body[len(bom):].decode(encoding, errors="ignore")
+
+    if http_charset:
+        try:
+            return body.decode(http_charset, errors="ignore")
+        except (LookupError, UnicodeError):
+            pass
+
+    # Inspect only an early, complete declaration. Latin-1 preserves the ASCII
+    # syntax without guessing the encoding of the surrounding document text.
+    declarations = _HTMLCharsets()
+    declarations.feed(body[:1024].decode("latin-1"))
+    for charset in declarations.charsets:
+        try:
+            encoding = lookup(charset).name
+            # An HTML meta declaration cannot select a UTF-16 byte stream.
+            if encoding in {"utf-16", "utf-16-le", "utf-16-be"}:
+                encoding = "utf-8"
+            return body.decode(encoding, errors="ignore")
+        except (LookupError, UnicodeError):
+            continue
+    return body.decode("utf-8", errors="ignore")
+
+
 def _fetch_html(url: str) -> str:
     request = Request(url, headers={"User-Agent": "codex-ads/0.1"})
     with urlopen(request, timeout=10) as response:
-        return response.read().decode("utf-8", errors="ignore")
+        return _decode_html(response.read(), response.headers.get_content_charset())
 
 
 def extract_brand_dna(url: str, html_text: str | None = None) -> dict:
