@@ -54,9 +54,15 @@ ads photoshoot
 4. Run `codex-ads dna --url https://example.com --html-file sample.html` or let Codex inspect the page directly.
 5. Run `codex-ads create` and `codex-ads generate` to build briefs, asset prompts, and placeholder assets ready for Codex image generation.
 
-When `dna` fetches a URL, it decodes the page using the HTTP `Content-Type`
-charset. Missing or unsupported charsets fall back to UTF-8. Malformed bytes
-are ignored, as before; HTML meta charset declarations are not used for decoding.
+When `dna` fetches a URL, a UTF-8 or UTF-16 byte-order mark takes precedence,
+followed by a supported HTTP `Content-Type` charset. Without either, it checks
+the first 1,024 bytes for a complete `<meta charset="...">` declaration or
+`<meta http-equiv="Content-Type" content="text/html; charset=...">`. Attribute
+names and order are flexible; declarations in comments or script text are ignored.
+The first supported declaration is used, with UTF-16 meta labels treated as UTF-8.
+Missing, unknown or non-text codecs fall back to UTF-8. Malformed bytes are
+ignored, as before. This is bounded declaration detection, not full browser
+encoding detection or a change to local `--html-file` decoding.
 
 ## Example inputs
 
